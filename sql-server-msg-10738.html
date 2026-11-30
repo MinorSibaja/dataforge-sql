@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix SQL Server Msg 10738 – T-SQL CSV to SQL Bulk Generator (1,000-Row Cap) | DataForge SQL</title>
+    <meta name="description" content="Fix SQL Server Msg 10738 (exceeds maximum allowed 1000 row values). Convert large CSV/TSV files into compliant T-SQL INSERT batches and CREATE TABLE scripts in-browser.">
+
+    <!-- Favicon (SVG Data-URI to prevent 404 requests) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='9' ry='3'></ellipse><path d='M21 12c0 1.66-4 3-9 3s-9-1.34-9-3'></path><path d='M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5'></path></svg>">
+
+    <!-- SEO Canonical -->
+    <link rel="canonical" href="https://dataforgesql.com/sql-server-msg-10738">
+
+    <!-- Open Graph & Twitter Cards -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Fix SQL Server Msg 10738 – T-SQL CSV to SQL Bulk Generator (1,000-Row Cap) | DataForge SQL">
+    <meta property="og:description" content="Fix SQL Server Msg 10738 (exceeds maximum allowed 1000 row values). Convert large CSV/TSV files into compliant T-SQL INSERT batches and CREATE TABLE scripts in-browser.">
+    <meta property="og:url" content="https://dataforgesql.com/sql-server-msg-10738">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fix SQL Server Msg 10738 – T-SQL CSV to SQL Bulk Generator (1,000-Row Cap) | DataForge SQL">
+    <meta name="twitter:description" content="100% client-side T-SQL CSV/TSV compiler enforcing SQL Server's 1,000-row VALUES cap to eliminate Msg 10738, with bracketed identifiers, BIT flags, and VARCHAR(MAX) DDL.">
+
+    <!-- Shared Stylesheet -->
+    <link rel="stylesheet" href="/assets/style.css">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "@id": "https://dataforgesql.com/sql-server-msg-10738#software",
+                "name": "DataForge SQL – T-SQL CSV Converter & Msg 10738 Fix",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Any (Modern Web Browser)",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                },
+                "description": "Browser-based streaming CSV/TSV to Microsoft SQL Server (T-SQL) compiler enforcing a hard 1,000-row Table Value Constructor cap to eliminate Msg 10738 errors, with square-bracket identifiers, BIT boolean mapping, and VARCHAR(MAX) DDL."
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://dataforgesql.com/sql-server-msg-10738#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "What causes SQL Server Msg 10738, Level 15, State 1 during CSV imports?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Microsoft SQL Server caps a single multi-row VALUES Table Value Constructor at exactly 1,000 row expressions. When a generic converter outputs 1,001 or more rows inside one INSERT statement, SSMS and Azure Data Studio abort compilation with Msg 10738. DataForge SQL enforces a hard 1,000-row batch ceiling inside its Web Worker so every generated T-SQL block executes cleanly."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Why does DataForge SQL map boolean CSV columns to BIT with 1 and 0 values?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Microsoft SQL Server does not support a native ANSI BOOLEAN keyword or unquoted TRUE/FALSE literals in INSERT statements. DataForge SQL maps inferred boolean columns to the T-SQL BIT data type and serializes values strictly as 1, 0, or NULL to prevent conversion errors."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Why are text columns generated as VARCHAR(MAX) instead of VARCHAR(255)?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Fixed-length VARCHAR(255) columns frequently trigger Msg 2628 (String or binary data would be truncated) when longer descriptions appear deeper in a CSV file. Emitting VARCHAR(MAX) with dynamic Type Widening guarantees your T-SQL CREATE TABLE schema accommodates variable-length payloads without truncating or aborting mid-load."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Will the generated T-SQL scripts work in Azure SQL Database and SSMS without BULK INSERT permissions?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Yes. Because DataForge SQL outputs standard, self-contained T-SQL CREATE TABLE and 1,000-row INSERT batches, the scripts run directly in SQL Server Management Studio (SSMS), Azure Data Studio, sqlcmd, and Azure SQL Database without requiring server filesystem access or ADMINISTER BULK OPERATIONS privileges."
+                        }
+                    }
+                ]
+            },
+            {
+                "@type": "HowTo",
+                "@id": "https://dataforgesql.com/sql-server-msg-10738#howto",
+                "name": "How to Convert CSV Files to T-SQL Without Triggering Msg 10738",
+                "step": [
+                    {
+                        "@type": "HowToStep",
+                        "position": 1,
+                        "name": "Drop Your Local CSV or TSV File",
+                        "text": "Drag and drop your CSV or TSV dataset into the browser ingestion zone. All processing runs offline in local memory with zero server uploads."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 2,
+                        "name": "Verify T-SQL Table & 1,000-Row Cap Settings",
+                        "text": "Confirm Microsoft SQL Server is selected with the enforced 1,000-row maximum batch size, set your target table name, and toggle CREATE TABLE DDL or NULL handling."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 3,
+                        "name": "Stream Msg 10738-Safe T-SQL Directly to Disk",
+                        "text": "Click Start Streaming to SQL to compile bracket-quoted T-SQL batches of at most 1,000 rows and save the ready-to-execute .sql file directly to your disk."
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+</head>
+<body data-engine="sqlserver">
+
+    <header>
+        <h1>T-SQL CSV Converter (SQL Server Msg 10738 Fix)</h1>
+        <div class="badge">100% Client-Side &amp; Private (Zero Network Transmission)</div>
+        <p style="color: var(--text-muted);">Automatically partition large CSV/TSV datasets into 1,000-row T-SQL INSERT batches to eliminate Msg 10738 errors.</p>
+        <nav class="engine-nav" aria-label="SQL Dialect Converters">
+            <a href="/">All Engines</a>
+            <a href="/csv-to-postgresql">PostgreSQL</a>
+            <a href="/csv-to-mysql">MySQL</a>
+            <a href="/sql-server-msg-10738" class="active" aria-current="page">SQL Server</a>
+            <a href="/tsv-to-sqlite">SQLite</a>
+        </nav>
+    </header>
+
+    <div class="ad-slot-leaderboard">
+        Advertisement Space (728x90)
+    </div>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <aside>
+            <div class="panel" style="margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label for="engineSelect">Target SQL Engine</label>
+                    <select id="engineSelect">
+                        <option value="postgresql">PostgreSQL</option>
+                        <option value="mysql">MySQL</option>
+                        <option value="sqlserver" selected>Microsoft SQL Server</option>
+                        <option value="sqlite">SQLite</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tableName">Target Table Name</label>
+                    <input type="text" id="tableName" value="imported_data" placeholder="e.g., users">
+                </div>
+
+                <div class="form-group">
+                    <label for="batchSize">Batch Size (Rows per INSERT)</label>
+                    <input type="number" id="batchSize" value="1000" min="1">
+                    <small id="batchWarn" style="color: #f87171; font-size: 0.75rem; display: block;">SQL Server limits batches to 1,000 rows.</small>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Include CREATE TABLE</span>
+                    <label class="switch">
+                        <input type="checkbox" id="includeDDL" checked aria-label="Include CREATE TABLE statement">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Empty Strings as NULL</span>
+                    <label class="switch">
+                        <input type="checkbox" id="emptyAsNull" checked aria-label="Treat empty strings as NULL">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="b2b-card" id="b2bCard">
+                    <p style="font-weight:600; color:var(--accent);">Support Privacy</p>
+                    <p>If this tool saved you time, consider supporting on <a href="https://github.com/sponsors" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a>.</p>
+                </div>
+            </div>
+
+            <div class="ad-slot-sidebar">
+                Advertisement Space (300x600)
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main>
+            <div class="panel">
+                <div class="dropzone" id="dropzone">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 1rem; color: var(--accent);">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h2 style="font-size:1.25rem; margin-bottom:0.5rem;">Drag &amp; Drop your CSV/TSV file</h2>
+                    <p>or click to browse from your local device.</p>
+                    <button class="btn btn-outline" id="browseBtn">Select File</button>
+                    <input type="file" id="fileInput" accept=".csv, .tsv" aria-label="Upload CSV or TSV file">
+                </div>
+
+                <div id="fileInfo" style="display: none; margin-bottom: 1.5rem; text-align: center;">
+                    <p style="font-weight: 600; color: var(--accent);" id="fileNameDisplay">data.csv</p>
+                    <p style="font-size: 0.875rem; color: var(--text-muted);" id="fileSizeDisplay">0 MB</p>
+                </div>
+
+                <div id="progressArea" style="display: none;">
+                    <div class="progress-container" style="display: block;">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="bytesProcessed">0 / 0 MB</span>
+                        <span id="rowsProcessed">0 rows compiled</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <button class="btn" id="startBtn" disabled style="flex: 1;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Start Streaming to SQL
+                    </button>
+                    <button class="btn btn-outline" id="cancelBtn" disabled>Cancel</button>
+                </div>
+
+                <div class="console-wrapper">
+                    <div class="console-header">
+                        <span>Preview (First 50 lines)</span>
+                        <button class="btn btn-outline" id="copyBtn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;" disabled>Copy Sample</button>
+                    </div>
+                    <div class="console-body" id="consoleBody">
+                        <div style="padding: 1rem;">// Awaiting data compilation...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="ad-slot-content">
+        Advertisement Space (728x90)
+    </div>
+
+    <article>
+        <h2>How to Fix SQL Server Msg 10738 When Importing CSV Data</h2>
+        <p>Importing flat CSV or TSV exports into Microsoft SQL Server or Azure SQL Database frequently hits a hard parser wall that generic online SQL generators overlook. Scripts that run smoothly in PostgreSQL or MySQL fail immediately inside SQL Server Management Studio (SSMS) and Azure Data Studio whenever a multi-row <code>VALUES</code> block grows past 1,000 rows, or when non-T-SQL syntax like backticks and unquoted boolean literals slips into the file. DataForge SQL solves this natively inside your browser. Using an isolated Web Worker that streams 4 MB chunks straight to local disk, the compiler transforms massive tabular datasets into strict T-SQL <code>CREATE TABLE</code> DDL and compliant 1,000-row <code>INSERT</code> batches—with zero bytes ever transmitted across the network.</p>
+
+        <h2 class="section-title">Root Cause Analysis: Msg 10738, Level 15, State 1</h2>
+        <p>When you paste a multi-row insert script generated by a dialect-agnostic converter into SSMS or Azure Data Studio, Microsoft SQL Server's parser halts execution before a single record is written and throws the compile-time exception:</p>
+        <p><code>Msg 10738, Level 15, State 1: The number of row value expressions in the INSERT statement exceeds the maximum allowed number of 1000 row values.</code></p>
+        <p>This ceiling is hardcoded into SQL Server's Table Value Constructor specification (introduced in SQL Server 2008 and preserved through SQL Server 2022, SQL Server 2025, and Azure SQL Database). A single <code>INSERT INTO [table] VALUES (...), (...)</code> statement cannot contain more than 1,000 parenthesized tuples. Generic converters typically bundle 5,000, 10,000, or all rows of a CSV into one monolithic <code>VALUES</code> clause, forcing engineers to manually slice multi-megabyte SQL scripts in text editors or write throwaway Python chunking scripts just to seed a staging table.</p>
+        <p>DataForge SQL eliminates <code>Msg 10738</code> at the compiler level. Whenever Microsoft SQL Server is selected, both the UI control and the background Web Worker enforce an unbreakable ceiling of <strong>1,000 rows per <code>INSERT</code> block</strong>. Even if a file contains 500,000 rows, the streaming engine terminates each Table Value Constructor precisely at row 1,000, closes it with a semicolon, and seamlessly opens the next <code>INSERT INTO</code> block without exhausting browser RAM.</p>
+
+        <h2 class="section-title">T-SQL Dialect Rules: Square Brackets, BIT Flags, and VARCHAR(MAX)</h2>
+        <p>Preventing <code>Msg 10738</code> is only half the battle for clean T-SQL execution. Microsoft SQL Server enforces distinct lexical rules for identifiers, booleans, and string storage that diverge sharply from open-source engines. Unquoted CSV headers such as <code>Order</code>, <code>User</code>, <code>Transaction</code>, or <code>Key</code> trigger immediate syntax failures, while MySQL backticks are rejected outright. DataForge SQL sanitizes headers, automatically deduplicates colliding column names, and wraps every table and column identifier in T-SQL square brackets (<code>[column_name]</code>).</p>
+        <p>Similarly, T-SQL lacks a native <code>BOOLEAN</code> column type and rejects unquoted <code>TRUE</code> or <code>FALSE</code> literals with <code>Msg 207: Invalid column name 'TRUE'</code>. Our compiler maps inferred boolean columns to <code>BIT</code> and normalizes every non-empty flag strictly to <code>1</code> or <code>0</code>. For textual fields, fixed <code>VARCHAR(255)</code> declarations frequently fail mid-import with <code>Msg 2628: String or binary data would be truncated</code>. DataForge SQL emits <code>VARCHAR(MAX)</code> alongside ANSI single-quote doubling (<code>''</code>) and dynamic Type Widening so heterogeneous text payloads never abort a bulk load.</p>
+
+        <div style="overflow-x:auto;">
+            <table class="dialect-table">
+                <thead>
+                    <tr>
+                        <th>Inferred CSV Pattern</th>
+                        <th>T-SQL DDL Type</th>
+                        <th>Serialized Literal Example</th>
+                        <th>Empty Cell Output</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Boolean (<code>true/false/1/0/t/f</code>)</td>
+                        <td><code>BIT</code></td>
+                        <td><code>1</code> / <code>0</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>32-bit Signed Integer</td>
+                        <td><code>INTEGER</code></td>
+                        <td><code>78420</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>64-bit Large Integer</td>
+                        <td><code>BIGINT</code></td>
+                        <td><code>9223372036854775</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>Decimal / Scientific</td>
+                        <td><code>NUMERIC</code></td>
+                        <td><code>3849.50</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>ISO 8601 Date / Time</td>
+                        <td><code>TIMESTAMP</code></td>
+                        <td><code>'2026-11-29 14:15:00'</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>Text / Long Strings</td>
+                        <td><code>VARCHAR(MAX)</code></td>
+                        <td><code>'Northwind''s Q4 Ledger'</code></td>
+                        <td><code>NULL</code> or <code>''</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title">Avoiding .LDF Transaction Log Auto-Growth Locks in Full Recovery Model</h2>
+        <p>Database administrators often consider native <code>BULK INSERT</code> or the <code>bcp</code> utility when loading large files into SQL Server. In practice, however, <code>BULK INSERT</code> requires <code>ADMINISTER BULK OPERATIONS</code> privileges and direct server-side filesystem or Azure Blob Storage staging—permissions routinely withheld from developers working against Azure SQL Database, Amazon RDS for SQL Server, or locked-down corporate production instances.</p>
+        <p>When executing portable SQL scripts under SQL Server's default <strong>Full Recovery Model</strong>, every single row insertion is fully logged in the database's transaction log (<code>.ldf</code>) file. Attempting to wrap 500,000 rows inside a single massive transaction forces rapid <code>.ldf</code> consumption, triggering synchronous Auto-Growth events that lock database writes on disk, fragment Virtual Log Files (VLFs), and risk multi-hour rollback freezes if row 499,000 violates a constraint.</p>
+        <p>Splitting a 500,000-row dataset into 500 discrete 1,000-row <code>INSERT</code> statements achieves the ideal balance: it reduces TCP round trips by 99.9% compared to single-row inserts while keeping each implicit transaction compact so SQL Server's log writer and checkpoint processes flush smoothly without triggering lock escalation or <code>.ldf</code> bloat. Working across heterogeneous database stacks? Visit our <a href="/" style="color:var(--accent);">all-in-one CSV to SQL converter</a> or switch to our <a href="/csv-to-postgresql" style="color:var(--accent);">CSV to PostgreSQL converter</a> for ANSI double-quoted Postgres workloads.</p>
+
+        <h2 class="section-title">Frequently Asked Questions (FAQ)</h2>
+        <details>
+            <summary>What causes SQL Server Msg 10738, Level 15, State 1 during CSV imports?</summary>
+            <p>Microsoft SQL Server caps a single multi-row <code>VALUES</code> Table Value Constructor at exactly 1,000 row expressions. When a generic converter outputs 1,001 or more rows inside one <code>INSERT</code> statement, SSMS and Azure Data Studio abort compilation with <code>Msg 10738</code>. DataForge SQL enforces a hard 1,000-row batch ceiling inside its Web Worker so every generated T-SQL block executes cleanly.</p>
+        </details>
+        <details>
+            <summary>Why does DataForge SQL map boolean CSV columns to BIT with 1 and 0 values?</summary>
+            <p>Microsoft SQL Server does not support a native ANSI <code>BOOLEAN</code> keyword or unquoted <code>TRUE</code>/<code>FALSE</code> literals in <code>INSERT</code> statements. DataForge SQL maps inferred boolean columns to the T-SQL <code>BIT</code> data type and serializes values strictly as <code>1</code>, <code>0</code>, or <code>NULL</code> to prevent conversion errors.</p>
+        </details>
+        <details>
+            <summary>Why are text columns generated as VARCHAR(MAX) instead of VARCHAR(255)?</summary>
+            <p>Fixed-length <code>VARCHAR(255)</code> columns frequently trigger <code>Msg 2628</code> (String or binary data would be truncated) when longer descriptions appear deeper in a CSV file. Emitting <code>VARCHAR(MAX)</code> with dynamic Type Widening guarantees your T-SQL <code>CREATE TABLE</code> schema accommodates variable-length payloads without truncating or aborting mid-load.</p>
+        </details>
+        <details>
+            <summary>Will the generated T-SQL scripts work in Azure SQL Database and SSMS without BULK INSERT permissions?</summary>
+            <p>Yes. Because DataForge SQL outputs standard, self-contained T-SQL <code>CREATE TABLE</code> and 1,000-row <code>INSERT</code> batches, the scripts run directly in SQL Server Management Studio (SSMS), Azure Data Studio, <code>sqlcmd</code>, and Azure SQL Database without requiring server filesystem access or <code>ADMINISTER BULK OPERATIONS</code> privileges.</p>
+        </details>
+    </article>
+
+    <!-- Semantic Footer -->
+    <footer class="site-footer">
+        <div class="footer-links">
+            <a href="#privacy" id="privacyLink">Privacy Policy</a>
+            <a href="#terms" id="termsLink">Terms of Service</a>
+            <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
+        <p>© 2026 DataForge SQL. High-performance, client-side data conversion. Zero server uploads.</p>
+    </footer>
+
+    <!-- Privacy Policy Modal -->
+    <dialog id="privacyModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Privacy Policy</h2>
+            <button type="button" class="modal-close-btn" id="closePrivacyBtn" aria-label="Close Privacy Policy dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>At <strong>DataForge SQL</strong> (accessible from https://dataforgesql.com), privacy is the foundational architecture of our service. This Privacy Policy details our operational commitments, zero-data-collection infrastructure, and standard advertising disclosures.</p>
+
+            <h3>1. Zero-Knowledge, Client-Side Data Processing</h3>
+            <p>DataForge SQL operates exclusively on client-side technology utilizing HTML5 Web Workers, modern File System Access APIs, and in-memory Web Streams. <strong>Zero bytes of your uploaded datasets (CSV, TSV, or generated SQL scripts) are ever transmitted across the network, uploaded to remote servers, or stored in databases.</strong> All computations occur solely in your device's local volatile memory and are purged immediately when the session ends or the browser tab is closed.</p>
+
+            <h3>2. Third-Party Advertising and Google AdSense Disclosures</h3>
+            <p>To support the free operation of this utility, this website may display advertisements served by third-party vendor networks, including Google AdSense. In compliance with Google AdSense program policies:</p>
+            <ul>
+                <li>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites across the Internet.</li>
+                <li>Google's use of advertising cookies enables it and its partners to serve targeted ads to users based on their navigation history across our site and/or other sites on the web.</li>
+                <li>Users may opt out of personalized advertising by visiting <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Google Ads Settings</a>.</li>
+                <li>Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">www.aboutads.info</a>.</li>
+            </ul>
+
+            <h3>3. Web Telemetry and Cookieless Analytics</h3>
+            <p>We utilize Cloudflare Web Analytics to monitor aggregate operational performance, Core Web Vitals, and geographic server routing. This analytics solution does not set tracking cookies, does not collect personal identifiers (PII), and does not profile individual users.</p>
+
+            <h3>4. General Data Protection Regulation (GDPR) &amp; CCPA Compliance</h3>
+            <p>Because DataForge SQL neither collects, stores, nor processes personal data on remote infrastructure, our service inherently aligns with the principles of data minimization and privacy-by-design under the GDPR (Regulation EU 2016/679) and the California Consumer Privacy Act (CCPA). Users retain absolute, uncompromised sovereignty over their source data at all times.</p>
+
+            <h3>5. Contact Information</h3>
+            <p>If you have questions or concerns regarding this Privacy Policy or our architectural security boundaries, you may contact our open development team via our public <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repository</a>.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmPrivacyBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Terms of Service Modal -->
+    <dialog id="termsModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Terms of Service</h2>
+            <button type="button" class="modal-close-btn" id="closeTermsBtn" aria-label="Close Terms of Service dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>By accessing or utilizing <strong>DataForge SQL</strong> (https://dataforgesql.com), you acknowledge and agree to comply with the following binding Terms of Service.</p>
+
+            <h3>1. Permitted Use and License</h3>
+            <p>DataForge SQL provides a browser-based, client-side utility designed to assist software engineers, database administrators, and technical users in formatting flat tabular files into relational SQL syntax. You are granted a free, non-exclusive license to utilize the service for personal, academic, and commercial data conversion purposes.</p>
+
+            <h3>2. "AS IS" Provision and Disclaimer of Warranties</h3>
+            <p>DataForge SQL IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR ACCURACY. While our compilation engine incorporates strict syntax heuristics for PostgreSQL, MySQL, Microsoft SQL Server, and SQLite, you acknowledge that automated type inference and batch generation are heuristic. <strong>You are solely responsible for verifying, validating, and testing any generated SQL script prior to executing it within any staging or production database environment.</strong></p>
+
+            <h3>3. Limitation of Liability</h3>
+            <p>UNDER NO CIRCUMSTANCES SHALL DATAFORGE SQL, ITS DEVELOPERS, CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, DATA CORRUPTION, SYSTEM DOWNTIME, UNRECOVERABLE DATABASE ROLLBACKS, OR BUSINESS INTERRUPTION ARISING FROM THE USE OR INABILITY TO USE THIS TOOL OR THE CODE IT PRODUCES.</p>
+
+            <h3>4. Third-Party Integrations and Referrals</h3>
+            <p>Our platform contextually displays non-intrusive links to external database platforms, hosting solutions, and cloud infrastructure providers (including DigitalOcean, Supabase, Neon, and PlanetScale). These external services are operated independently. We bear no responsibility for the policies, billing structures, availability, or operational outcomes of any third-party service provider.</p>
+
+            <h3>5. Changes to Terms</h3>
+            <p>We reserve the right to revise these Terms of Service periodically. Ongoing use of the application following the deployment of revisions constitutes formal acceptance of the amended terms.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmTermsBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Main Application Script -->
+    <script src="/assets/app.js" defer></script>
+</body>
+</html>
