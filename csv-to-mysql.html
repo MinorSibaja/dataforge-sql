@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV to MySQL Converter Online – Bulk INSERT &amp; Backtick Escaping | DataForge SQL</title>
+    <meta name="description" content="Convert large CSV/TSV files into MySQL-ready INSERT scripts and CREATE TABLE DDL in your browser. Avoids max_allowed_packet errors with automatic 2,500-row chunking.">
+
+    <!-- Favicon (SVG Data-URI to prevent 404 requests) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='9' ry='3'></ellipse><path d='M21 12c0 1.66-4 3-9 3s-9-1.34-9-3'></path><path d='M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5'></path></svg>">
+
+    <!-- SEO Canonical -->
+    <link rel="canonical" href="https://dataforgesql.com/csv-to-mysql">
+
+    <!-- Open Graph & Twitter Cards -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="CSV to MySQL Converter Online – Bulk INSERT &amp; Backtick Escaping | DataForge SQL">
+    <meta property="og:description" content="Convert large CSV/TSV files into MySQL and MariaDB-ready INSERT scripts and CREATE TABLE DDL in your browser. Avoids max_allowed_packet errors with automatic 2,500-row chunking.">
+    <meta property="og:url" content="https://dataforgesql.com/csv-to-mysql">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="CSV to MySQL Converter Online – Bulk INSERT &amp; Backtick Escaping | DataForge SQL">
+    <meta name="twitter:description" content="100% client-side CSV/TSV to MySQL &amp; MariaDB compiler with backtick identifier quoting, backslash escaping, and 2,500-row packet-safe batches.">
+
+    <!-- Shared Stylesheet -->
+    <link rel="stylesheet" href="/assets/style.css">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "@id": "https://dataforgesql.com/csv-to-mysql#software",
+                "name": "DataForge SQL – CSV to MySQL Converter",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Any (Modern Web Browser)",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                },
+                "description": "Browser-based streaming CSV/TSV to MySQL and MariaDB compiler with backtick identifier quoting, defensive backslash escaping, numeric boolean serialization, and 2,500-row packet-safe batching."
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://dataforgesql.com/csv-to-mysql#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "How does DataForge SQL prevent MySQL Error 1153 (max_allowed_packet)?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "MySQL drops connections with Error 1153 whenever a single query exceeds the server's max_allowed_packet ceiling. DataForge SQL defaults to 2,500 rows per multi-row INSERT statement, keeping each statement well below standard 16 MB or 64 MB packet limits while letting you lower the threshold further for wide tables."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Why are MySQL table and column names wrapped in backticks?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "MySQL uses backticks (`column_name`) rather than ANSI double quotes by default to delimit identifiers. Wrapping every sanitized header in backticks prevents syntax errors when CSV files contain MySQL reserved keywords such as order, key, group, or status."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "How does the compiler handle backslashes when NO_BACKSLASH_ESCAPES is disabled?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Because MySQL treats the backslash as an escape character by default (NO_BACKSLASH_ESCAPES off), raw Windows file paths or trailing backslashes can break string boundaries. DataForge SQL escapes every backslash as \\\\ and every single quote as \\' so string literals parse safely."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Are the generated SQL scripts compatible with MariaDB, PlanetScale, and DigitalOcean Managed MySQL?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Yes. DataForge SQL emits standard MySQL-dialect DDL and batched INSERT statements using 1/0 boolean values and backtick identifiers, running cleanly across MySQL 8.x, MariaDB, PlanetScale, Amazon RDS, and DigitalOcean Managed MySQL without requiring local_infile permissions."
+                        }
+                    }
+                ]
+            },
+            {
+                "@type": "HowTo",
+                "@id": "https://dataforgesql.com/csv-to-mysql#howto",
+                "name": "How to Convert CSV Files to MySQL INSERT Scripts Privately",
+                "step": [
+                    {
+                        "@type": "HowToStep",
+                        "position": 1,
+                        "name": "Load Your Local CSV or TSV File",
+                        "text": "Drag and drop your CSV or TSV file into the browser ingestion zone. All parsing happens locally with zero network upload."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 2,
+                        "name": "Verify MySQL Table & Packet Batch Settings",
+                        "text": "Confirm your target table name, review the 2,500-row packet-safe batch size, and toggle CREATE TABLE DDL or empty-string NULL handling."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 3,
+                        "name": "Stream Backtick-Escaped MySQL Script to Disk",
+                        "text": "Click Start Streaming to SQL to compile MySQL and MariaDB-compatible statements and write the finished .sql file straight to disk."
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+</head>
+<body data-engine="mysql">
+
+    <header>
+        <h1>CSV to MySQL Converter</h1>
+        <div class="badge">100% Client-Side &amp; Private (Zero Network Transmission)</div>
+        <p style="color: var(--text-muted);">Generate MySQL &amp; MariaDB bulk INSERT scripts with backtick escaping and packet-safe batching locally.</p>
+        <nav class="engine-nav" aria-label="SQL Dialect Converters">
+            <a href="/">All Engines</a>
+            <a href="/csv-to-postgresql">PostgreSQL</a>
+            <a href="/csv-to-mysql" class="active" aria-current="page">MySQL</a>
+            <a href="/sql-server-msg-10738">SQL Server</a>
+            <a href="/tsv-to-sqlite">SQLite</a>
+        </nav>
+    </header>
+
+    <div class="ad-slot-leaderboard">
+        Advertisement Space (728x90)
+    </div>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <aside>
+            <div class="panel" style="margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label for="engineSelect">Target SQL Engine</label>
+                    <select id="engineSelect">
+                        <option value="postgresql">PostgreSQL</option>
+                        <option value="mysql" selected>MySQL</option>
+                        <option value="sqlserver">Microsoft SQL Server</option>
+                        <option value="sqlite">SQLite</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tableName">Target Table Name</label>
+                    <input type="text" id="tableName" value="imported_data" placeholder="e.g., users">
+                </div>
+
+                <div class="form-group">
+                    <label for="batchSize">Batch Size (Rows per INSERT)</label>
+                    <input type="number" id="batchSize" value="2500" min="1">
+                    <small id="batchWarn" style="color: #f87171; font-size: 0.75rem; display: none;">SQL Server limits batches to 1,000 rows.</small>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Include CREATE TABLE</span>
+                    <label class="switch">
+                        <input type="checkbox" id="includeDDL" checked aria-label="Include CREATE TABLE statement">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Empty Strings as NULL</span>
+                    <label class="switch">
+                        <input type="checkbox" id="emptyAsNull" checked aria-label="Treat empty strings as NULL">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="b2b-card" id="b2bCard">
+                    <p style="font-weight:600; color:var(--accent);">Recommended for MySQL</p>
+                    <p>Scale effortlessly with <a href="https://planetscale.com" target="_blank" rel="noopener noreferrer">PlanetScale</a> or deploy on <a href="https://m.do.co/c/762b0869a0e9" target="_blank" rel="noopener noreferrer">DigitalOcean</a>.</p>
+                </div>
+            </div>
+
+            <div class="ad-slot-sidebar">
+                Advertisement Space (300x600)
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main>
+            <div class="panel">
+                <div class="dropzone" id="dropzone">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 1rem; color: var(--accent);">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h2 style="font-size:1.25rem; margin-bottom:0.5rem;">Drag &amp; Drop your CSV/TSV file</h2>
+                    <p>or click to browse from your local device.</p>
+                    <button class="btn btn-outline" id="browseBtn">Select File</button>
+                    <input type="file" id="fileInput" accept=".csv, .tsv" aria-label="Upload CSV or TSV file">
+                </div>
+
+                <div id="fileInfo" style="display: none; margin-bottom: 1.5rem; text-align: center;">
+                    <p style="font-weight: 600; color: var(--accent);" id="fileNameDisplay">data.csv</p>
+                    <p style="font-size: 0.875rem; color: var(--text-muted);" id="fileSizeDisplay">0 MB</p>
+                </div>
+
+                <div id="progressArea" style="display: none;">
+                    <div class="progress-container" style="display: block;">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="bytesProcessed">0 / 0 MB</span>
+                        <span id="rowsProcessed">0 rows compiled</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <button class="btn" id="startBtn" disabled style="flex: 1;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Start Streaming to SQL
+                    </button>
+                    <button class="btn btn-outline" id="cancelBtn" disabled>Cancel</button>
+                </div>
+
+                <div class="console-wrapper">
+                    <div class="console-header">
+                        <span>Preview (First 50 lines)</span>
+                        <button class="btn btn-outline" id="copyBtn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;" disabled>Copy Sample</button>
+                    </div>
+                    <div class="console-body" id="consoleBody">
+                        <div style="padding: 1rem;">// Awaiting data compilation...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="ad-slot-content">
+        Advertisement Space (728x90)
+    </div>
+
+    <article>
+        <h2>High-Speed CSV to MySQL Conversion Without Packet Overflows</h2>
+        <p>Loading flat CSV or TSV exports into MySQL and MariaDB frequently stalls on syntax mismatches and protocol limits that generic online converters ignore. Unescaped Windows paths, reserved column headers, and oversized single-statement dumps routinely terminate imports mid-flight across phpMyAdmin, MySQL Workbench, and managed cloud clusters. DataForge SQL compiles delimited files directly into MySQL-compliant <code>CREATE TABLE</code> DDL and batched <code>INSERT</code> scripts inside a background browser Web Worker. Files stream in 4 MB chunks directly to your local disk without uploading a single byte to external servers, preserving strict data privacy while handling datasets far beyond standard browser memory caps.</p>
+
+        <h2 class="section-title">Circumventing Error 1153: Got a Packet Bigger Than 'max_allowed_packet'</h2>
+        <p>One of the most notorious bottlenecks during bulk MySQL ingestion is <code>ERROR 1153 (08S01): Got a packet bigger than 'max_allowed_packet' bytes</code>, often accompanied by <code>Error 2006: MySQL server has gone away</code>. Both MySQL and MariaDB enforce a hard wire-protocol ceiling on the byte size of any individual SQL statement transmitted between client and server. While self-hosted servers can sometimes be tuned via <code>my.cnf</code>, managed hosting environments—such as shared cPanel instances, Amazon RDS, PlanetScale, and DigitalOcean Managed MySQL—commonly enforce strict 16 MB or 64 MB defaults that application users cannot alter dynamically.</p>
+        <p>When a naive converter packs 50,000 rows into a single monolithic <code>INSERT INTO</code> statement, the resulting query string effortlessly surpasses the server's communication buffer, forcing <code>mysqld</code> to sever the TCP connection immediately. Conversely, emitting one <code>INSERT</code> per row introduces crippling network round-trip latency and repetitive SQL parsing overhead.</p>
+        <p>DataForge SQL resolves this tension by defaulting the MySQL dialect to exactly <strong>2,500 rows per multi-value <code>INSERT</code> batch</strong>. Even on moderately wide business tables averaging 1 KB to 2 KB per record, a 2,500-row batch remains comfortably inside a 2.5 MB to 5 MB payload envelope—well beneath a 16 MB <code>max_allowed_packet</code> ceiling. If your dataset includes unusually long JSON blobs or multi-kilobyte descriptions, you can immediately dial the batch size down to 500 or 1,000 rows in the sidebar before streaming.</p>
+
+        <h2 class="section-title">MySQL Lexical Escaping: Backticks, Backslashes, and SQL Modes</h2>
+        <p>Unlike strict ANSI engines that delimit identifiers with double quotes, MySQL uses backticks (<code>`column_name`</code>) unless <code>ANSI_QUOTES</code> SQL mode is explicitly activated. Without backticks, importing real-world CSV headers that collide with MySQL's extensive reserved keyword list—such as <code>order</code>, <code>key</code>, <code>group</code>, <code>rank</code>, or <code>index</code>—triggers an immediate <code>ERROR 1064 (42000)</code> syntax failure. DataForge SQL sanitizes every column header, deduplicates colliding names automatically, and wraps every table and column identifier in backticks.</p>
+        <p>String literal escaping in MySQL requires equal care. Unless a server runs with <code>NO_BACKSLASH_ESCAPES</code> enabled, MySQL interprets the backslash character (<code>\</code>) as an escape operator inside quoted strings. A CSV value ending in a trailing backslash—such as a Windows directory path <code>C:\Exports\</code>—will accidentally escape the closing apostrophe and corrupt every subsequent row in the batch. Our Web Worker defensively transforms every backslash into <code>\\</code> and every single quote into <code>\'</code>, while serializing inferred booleans as compact <code>1</code> and <code>0</code> integer proxies for MySQL's <code>BOOLEAN</code> (<code>TINYINT(1)</code>) storage format.</p>
+
+        <div style="overflow-x:auto;">
+            <table class="dialect-table">
+                <thead>
+                    <tr>
+                        <th>Inferred CSV Pattern</th>
+                        <th>MySQL / MariaDB DDL Type</th>
+                        <th>Serialized Value Example</th>
+                        <th>Empty Cell Output</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Boolean (<code>true/false/1/0/t/f</code>)</td>
+                        <td><code>BOOLEAN</code> (<code>TINYINT(1)</code>)</td>
+                        <td><code>1</code> / <code>0</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>32-bit Signed Integer</td>
+                        <td><code>INTEGER</code></td>
+                        <td><code>104920</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>64-bit Large Integer</td>
+                        <td><code>BIGINT</code></td>
+                        <td><code>8446744073709551</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>Decimal / Scientific</td>
+                        <td><code>NUMERIC</code></td>
+                        <td><code>249.75</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>ISO 8601 Date / Time</td>
+                        <td><code>TIMESTAMP</code></td>
+                        <td><code>'2026-11-29 18:45:00'</code></td>
+                        <td><code>NULL</code></td>
+                    </tr>
+                    <tr>
+                        <td>Text / Paths / Mixed</td>
+                        <td><code>TEXT</code></td>
+                        <td><code>'C:\\Data\\User\'s_File'</code></td>
+                        <td><code>NULL</code> or <code>''</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="section-title">InnoDB Buffer Pool &amp; Auto-Commit Optimization for Bulk Imports</h2>
+        <p>Although MySQL provides <code>LOAD DATA LOCAL INFILE</code> for native flat-file ingestion, most modern production servers disable <code>local_infile</code> by default to mitigate arbitrary client-side file read vulnerabilities. When <code>LOAD DATA</code> is blocked by security policy, well-structured multi-row <code>INSERT</code> batches represent the fastest portable alternative for populating InnoDB tables.</p>
+        <p>Every standalone <code>INSERT</code> executed under InnoDB's default <code>autocommit = 1</code> configuration forces a redo log flush to disk (controlled by <code>innodb_flush_log_at_trx_commit</code>) and acquires brief auto-increment and index locks. Bundling 2,500 rows into each multi-value statement amortizes disk fsync operations by a factor of 2,500 while keeping undo log segments and gap locks bounded so concurrent web traffic continues smoothly. Unlike a single giant transaction that can exhaust the InnoDB Buffer Pool and trigger massive rollback times on error, discrete 2,500-row batches let InnoDB flush dirty pages steadily to tablespace files.</p>
+        <p>Because DataForge SQL evaluates the first 1,000 rows to infer optimal column types and applies dynamic Type Widening if mixed values appear deeper in the file, your scripts execute cleanly across MySQL 8.x, MariaDB, and Vitess-backed platforms like PlanetScale. Need to target another relational engine? Return to our <a href="/" style="color:var(--accent);">multi-engine CSV to SQL converter</a> or switch directly to our <a href="/csv-to-postgresql" style="color:var(--accent);">CSV to PostgreSQL converter</a> for ANSI double-quoted Postgres workloads.</p>
+
+        <h2 class="section-title">Frequently Asked Questions (FAQ)</h2>
+        <details>
+            <summary>How does DataForge SQL prevent MySQL Error 1153 (max_allowed_packet)?</summary>
+            <p>MySQL drops connections with Error 1153 whenever a single query exceeds the server's <code>max_allowed_packet</code> ceiling. DataForge SQL defaults to 2,500 rows per multi-row <code>INSERT</code> statement, keeping each statement well below standard 16 MB or 64 MB packet limits while letting you lower the threshold further for wide tables.</p>
+        </details>
+        <details>
+            <summary>Why are MySQL table and column names wrapped in backticks?</summary>
+            <p>MySQL uses backticks (<code>`column_name`</code>) rather than ANSI double quotes by default to delimit identifiers. Wrapping every sanitized header in backticks prevents syntax errors when CSV files contain MySQL reserved keywords such as <code>order</code>, <code>key</code>, <code>group</code>, or <code>status</code>.</p>
+        </details>
+        <details>
+            <summary>How does the compiler handle backslashes when NO_BACKSLASH_ESCAPES is disabled?</summary>
+            <p>Because MySQL treats the backslash as an escape character by default (<code>NO_BACKSLASH_ESCAPES</code> off), raw Windows file paths or trailing backslashes can break string boundaries. DataForge SQL escapes every backslash as <code>\\</code> and every single quote as <code>\'</code> so string literals parse safely.</p>
+        </details>
+        <details>
+            <summary>Are the generated SQL scripts compatible with MariaDB, PlanetScale, and DigitalOcean Managed MySQL?</summary>
+            <p>Yes. DataForge SQL emits standard MySQL-dialect DDL and batched <code>INSERT</code> statements using <code>1</code>/<code>0</code> boolean values and backtick identifiers, running cleanly across MySQL 8.x, MariaDB, PlanetScale, Amazon RDS, and DigitalOcean Managed MySQL without requiring <code>local_infile</code> permissions.</p>
+        </details>
+    </article>
+
+    <!-- Semantic Footer -->
+    <footer class="site-footer">
+        <div class="footer-links">
+            <a href="#privacy" id="privacyLink">Privacy Policy</a>
+            <a href="#terms" id="termsLink">Terms of Service</a>
+            <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
+        <p>© 2026 DataForge SQL. High-performance, client-side data conversion. Zero server uploads.</p>
+    </footer>
+
+    <!-- Privacy Policy Modal -->
+    <dialog id="privacyModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Privacy Policy</h2>
+            <button type="button" class="modal-close-btn" id="closePrivacyBtn" aria-label="Close Privacy Policy dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>At <strong>DataForge SQL</strong> (accessible from https://dataforgesql.com), privacy is the foundational architecture of our service. This Privacy Policy details our operational commitments, zero-data-collection infrastructure, and standard advertising disclosures.</p>
+
+            <h3>1. Zero-Knowledge, Client-Side Data Processing</h3>
+            <p>DataForge SQL operates exclusively on client-side technology utilizing HTML5 Web Workers, modern File System Access APIs, and in-memory Web Streams. <strong>Zero bytes of your uploaded datasets (CSV, TSV, or generated SQL scripts) are ever transmitted across the network, uploaded to remote servers, or stored in databases.</strong> All computations occur solely in your device's local volatile memory and are purged immediately when the session ends or the browser tab is closed.</p>
+
+            <h3>2. Third-Party Advertising and Google AdSense Disclosures</h3>
+            <p>To support the free operation of this utility, this website may display advertisements served by third-party vendor networks, including Google AdSense. In compliance with Google AdSense program policies:</p>
+            <ul>
+                <li>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites across the Internet.</li>
+                <li>Google's use of advertising cookies enables it and its partners to serve targeted ads to users based on their navigation history across our site and/or other sites on the web.</li>
+                <li>Users may opt out of personalized advertising by visiting <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Google Ads Settings</a>.</li>
+                <li>Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">www.aboutads.info</a>.</li>
+            </ul>
+
+            <h3>3. Web Telemetry and Cookieless Analytics</h3>
+            <p>We utilize Cloudflare Web Analytics to monitor aggregate operational performance, Core Web Vitals, and geographic server routing. This analytics solution does not set tracking cookies, does not collect personal identifiers (PII), and does not profile individual users.</p>
+
+            <h3>4. General Data Protection Regulation (GDPR) &amp; CCPA Compliance</h3>
+            <p>Because DataForge SQL neither collects, stores, nor processes personal data on remote infrastructure, our service inherently aligns with the principles of data minimization and privacy-by-design under the GDPR (Regulation EU 2016/679) and the California Consumer Privacy Act (CCPA). Users retain absolute, uncompromised sovereignty over their source data at all times.</p>
+
+            <h3>5. Contact Information</h3>
+            <p>If you have questions or concerns regarding this Privacy Policy or our architectural security boundaries, you may contact our open development team via our public <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repository</a>.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmPrivacyBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Terms of Service Modal -->
+    <dialog id="termsModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Terms of Service</h2>
+            <button type="button" class="modal-close-btn" id="closeTermsBtn" aria-label="Close Terms of Service dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>By accessing or utilizing <strong>DataForge SQL</strong> (https://dataforgesql.com), you acknowledge and agree to comply with the following binding Terms of Service.</p>
+
+            <h3>1. Permitted Use and License</h3>
+            <p>DataForge SQL provides a browser-based, client-side utility designed to assist software engineers, database administrators, and technical users in formatting flat tabular files into relational SQL syntax. You are granted a free, non-exclusive license to utilize the service for personal, academic, and commercial data conversion purposes.</p>
+
+            <h3>2. "AS IS" Provision and Disclaimer of Warranties</h3>
+            <p>DataForge SQL IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR ACCURACY. While our compilation engine incorporates strict syntax heuristics for PostgreSQL, MySQL, Microsoft SQL Server, and SQLite, you acknowledge that automated type inference and batch generation are heuristic. <strong>You are solely responsible for verifying, validating, and testing any generated SQL script prior to executing it within any staging or production database environment.</strong></p>
+
+            <h3>3. Limitation of Liability</h3>
+            <p>UNDER NO CIRCUMSTANCES SHALL DATAFORGE SQL, ITS DEVELOPERS, CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, DATA CORRUPTION, SYSTEM DOWNTIME, UNRECOVERABLE DATABASE ROLLBACKS, OR BUSINESS INTERRUPTION ARISING FROM THE USE OR INABILITY TO USE THIS TOOL OR THE CODE IT PRODUCES.</p>
+
+            <h3>4. Third-Party Integrations and Referrals</h3>
+            <p>Our platform contextually displays non-intrusive links to external database platforms, hosting solutions, and cloud infrastructure providers (including DigitalOcean, Supabase, Neon, and PlanetScale). These external services are operated independently. We bear no responsibility for the policies, billing structures, availability, or operational outcomes of any third-party service provider.</p>
+
+            <h3>5. Changes to Terms</h3>
+            <p>We reserve the right to revise these Terms of Service periodically. Ongoing use of the application following the deployment of revisions constitutes formal acceptance of the amended terms.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmTermsBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Main Application Script -->
+    <script src="/assets/app.js" defer></script>
+</body>
+</html>
