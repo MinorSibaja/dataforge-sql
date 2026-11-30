@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSV &amp; CSV to SQLite Converter Online – Local SQL Script Generator | DataForge SQL</title>
+    <meta name="description" content="Convert tab-separated (TSV) and CSV datasets into SQLite-compatible INSERT statements and strict DDL schemas directly in your browser. Zero uploads, instant streaming.">
+
+    <!-- Favicon (SVG Data-URI to prevent 404 requests) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='9' ry='3'></ellipse><path d='M21 12c0 1.66-4 3-9 3s-9-1.34-9-3'></path><path d='M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5'></path></svg>">
+
+    <!-- SEO Canonical -->
+    <link rel="canonical" href="https://dataforgesql.com/tsv-to-sqlite">
+
+    <!-- Open Graph & Twitter Cards -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="TSV &amp; CSV to SQLite Converter Online – Local SQL Script Generator | DataForge SQL">
+    <meta property="og:description" content="Convert tab-separated (TSV) and CSV datasets into SQLite-compatible INSERT statements and strict DDL schemas directly in your browser. Zero uploads, instant streaming.">
+    <meta property="og:url" content="https://dataforgesql.com/tsv-to-sqlite">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TSV &amp; CSV to SQLite Converter Online – Local SQL Script Generator | DataForge SQL">
+    <meta name="twitter:description" content="100% client-side TSV and CSV to SQLite compiler with deterministic tab-delimiter parsing, ANSI quoting, type affinity DDL, and 1,000-row safe batching.">
+
+    <!-- Shared Stylesheet -->
+    <link rel="stylesheet" href="/assets/style.css">
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "@id": "https://dataforgesql.com/tsv-to-sqlite#software",
+                "name": "DataForge SQL – TSV & CSV to SQLite Converter",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Any (Modern Web Browser)",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                },
+                "description": "Browser-based streaming TSV and CSV to SQLite compiler with deterministic tab-delimiter detection, ANSI double-quoted identifiers, integer boolean serialization, typed CREATE TABLE DDL, and 1,000-row batch limits."
+            },
+            {
+                "@type": "FAQPage",
+                "@id": "https://dataforgesql.com/tsv-to-sqlite#faq",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": "How does DataForge SQL parse tab-separated (.tsv) files without mistaking commas for column separators?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "When your uploaded file ends in .tsv, DataForge SQL's background Web Worker bypasses heuristic delimiter guessing and explicitly forces the tab character (\t) inside PapaParse. Embedded commas inside addresses, log entries, or financial strings remain completely intact inside their target columns."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Why is the default SQLite batch size set to 1,000 rows per INSERT?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Embedded and mobile SQLite builds often enforce conservative compile-time parser limits such as SQLITE_MAX_VARIABLE_NUMBER (historically 999) and SQLITE_MAX_COMPOUND_SELECT (often 500 on older builds). Defaulting to 1,000 rows balances ingestion speed with parser safety, and you can adjust the batch size down to 500 in one click for legacy SQLite versions."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Does SQLite enforce data types in CREATE TABLE statements, and why generate typed DDL?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Standard SQLite tables use dynamic Type Affinity across five storage classes (TEXT, NUMERIC, INTEGER, REAL, and BLOB) rather than rigid column constraints unless STRICT mode is enabled. Generating normalized DDL with explicit INTEGER, BIGINT, NUMERIC, TIMESTAMP, BOOLEAN, and TEXT declarations ensures predictable affinity coercion and simplifies migrating your database later to PostgreSQL, Turso, or libSQL."
+                        }
+                    },
+                    {
+                        "@type": "Question",
+                        "name": "Can I import the generated SQLite script using sqlite3 CLI, DB Browser for SQLite, or Turso?",
+                        "acceptedAnswer": {
+                            "@type": "Answer",
+                            "text": "Yes. DataForge SQL generates pure ANSI double-quoted SQLite DDL and batched INSERT statements with 1/0 boolean flags and single-quote doubling. You can pipe the downloaded .sql file directly into the sqlite3 CLI (.read file.sql), DB Browser for SQLite, DBeaver, or Turso/libSQL shells."
+                        }
+                    }
+                ]
+            },
+            {
+                "@type": "HowTo",
+                "@id": "https://dataforgesql.com/tsv-to-sqlite#howto",
+                "name": "How to Convert TSV and CSV Files to SQLite Scripts Locally",
+                "step": [
+                    {
+                        "@type": "HowToStep",
+                        "position": 1,
+                        "name": "Drop Your Local TSV or CSV File",
+                        "text": "Drag and drop your .tsv or .csv dataset into the local ingestion zone. The Web Worker automatically enforces tab delimiters for .tsv files without uploading any bytes."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 2,
+                        "name": "Configure SQLite Table & Batch Thresholds",
+                        "text": "Confirm SQLite is selected with the 1,000-row default batch size (or lower it for older embedded builds), set the target table name, and toggle CREATE TABLE DDL or NULL serialization."
+                    },
+                    {
+                        "@type": "HowToStep",
+                        "position": 3,
+                        "name": "Stream SQLite DDL and INSERT Script to Disk",
+                        "text": "Click Start Streaming to SQL to infer column types across the first 1,000 rows and stream the compiled .sql file directly to your local drive."
+                    }
+                ]
+            }
+        ]
+    }
+    </script>
+</head>
+<body data-engine="sqlite">
+
+    <header>
+        <h1>TSV &amp; CSV to SQLite Converter</h1>
+        <div class="badge">100% Client-Side &amp; Private (Zero Network Transmission)</div>
+        <p style="color: var(--text-muted);">Transform tab-separated (TSV) and CSV dumps into SQLite INSERT scripts and normalized DDL tables locally.</p>
+        <nav class="engine-nav" aria-label="SQL Dialect Converters">
+            <a href="/">All Engines</a>
+            <a href="/csv-to-postgresql">PostgreSQL</a>
+            <a href="/csv-to-mysql">MySQL</a>
+            <a href="/sql-server-msg-10738">SQL Server</a>
+            <a href="/tsv-to-sqlite" class="active" aria-current="page">SQLite</a>
+        </nav>
+    </header>
+
+    <div class="ad-slot-leaderboard">
+        Advertisement Space (728x90)
+    </div>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <aside>
+            <div class="panel" style="margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label for="engineSelect">Target SQL Engine</label>
+                    <select id="engineSelect">
+                        <option value="postgresql">PostgreSQL</option>
+                        <option value="mysql">MySQL</option>
+                        <option value="sqlserver">Microsoft SQL Server</option>
+                        <option value="sqlite" selected>SQLite</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="tableName">Target Table Name</label>
+                    <input type="text" id="tableName" value="imported_data" placeholder="e.g., users">
+                </div>
+
+                <div class="form-group">
+                    <label for="batchSize">Batch Size (Rows per INSERT)</label>
+                    <input type="number" id="batchSize" value="1000" min="1">
+                    <small id="batchWarn" style="color: #f87171; font-size: 0.75rem; display: none;">SQL Server limits batches to 1,000 rows.</small>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Include CREATE TABLE</span>
+                    <label class="switch">
+                        <input type="checkbox" id="includeDDL" checked aria-label="Include CREATE TABLE statement">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="switch-container">
+                    <span class="switch-label">Empty Strings as NULL</span>
+                    <label class="switch">
+                        <input type="checkbox" id="emptyAsNull" checked aria-label="Treat empty strings as NULL">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="b2b-card" id="b2bCard">
+                    <p style="font-weight:600; color:var(--accent);">Support Privacy</p>
+                    <p>If this tool saved you time, consider supporting on <a href="https://github.com/sponsors" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a>.</p>
+                </div>
+            </div>
+
+            <div class="ad-slot-sidebar">
+                Advertisement Space (300x600)
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main>
+            <div class="panel">
+                <div class="dropzone" id="dropzone">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 1rem; color: var(--accent);">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h2 style="font-size:1.25rem; margin-bottom:0.5rem;">Drag &amp; Drop your TSV/CSV file</h2>
+                    <p>or click to browse from your local device.</p>
+                    <button class="btn btn-outline" id="browseBtn">Select File</button>
+                    <input type="file" id="fileInput" accept=".tsv, .csv" aria-label="Upload TSV or CSV file">
+                </div>
+
+                <div id="fileInfo" style="display: none; margin-bottom: 1.5rem; text-align: center;">
+                    <p style="font-weight: 600; color: var(--accent);" id="fileNameDisplay">data.csv</p>
+                    <p style="font-size: 0.875rem; color: var(--text-muted);" id="fileSizeDisplay">0 MB</p>
+                </div>
+
+                <div id="progressArea" style="display: none;">
+                    <div class="progress-container" style="display: block;">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="bytesProcessed">0 / 0 MB</span>
+                        <span id="rowsProcessed">0 rows compiled</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <button class="btn" id="startBtn" disabled style="flex: 1;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        Start Streaming to SQL
+                    </button>
+                    <button class="btn btn-outline" id="cancelBtn" disabled>Cancel</button>
+                </div>
+
+                <div class="console-wrapper">
+                    <div class="console-header">
+                        <span>Preview (First 50 lines)</span>
+                        <button class="btn btn-outline" id="copyBtn" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;" disabled>Copy Sample</button>
+                    </div>
+                    <div class="console-body" id="consoleBody">
+                        <div style="padding: 1rem;">// Awaiting data compilation...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="ad-slot-content">
+        Advertisement Space (728x90)
+    </div>
+
+    <article>
+        <h2>Converting Tab-Separated (TSV) and CSV Datasets into SQLite Scripts</h2>
+        <p>SQLite is the most widely deployed database engine on Earth, powering mobile applications, desktop utilities, local analytics pipelines, and modern edge databases such as Turso and Cloudflare D1. Yet migrating raw tab-separated (TSV) exports, bioinformatics tables, or multi-megabyte CSV logs into SQLite often becomes unexpectedly fragile. Running <code>sqlite3 .import</code> directly against an unnormalized file defaults every single column to <code>TEXT</code>, silently breaks numeric sorting, and chokes whenever unescaped quotes or mixed delimiters appear mid-file. DataForge SQL compiles raw TSV and CSV files into clean, double-quoted SQLite <code>CREATE TABLE</code> DDL and batched <code>INSERT</code> scripts entirely inside a local browser Web Worker. Files stream in 4 MB chunks directly to disk, transmitting zero bytes across the network while keeping memory consumption flat.</p>
+
+        <h2 class="section-title">Why TSV Outperforms CSV for Unescaped Text and Log Dumps</h2>
+        <p>Despite CSV's ubiquity, the comma is one of the most collision-prone delimiters in real-world data engineering. Street addresses (<code>"San José, CR"</code>), formatted currency strings (<code>"$12,450.00"</code>), European decimal notation, serialized JSON fragments, and free-form product descriptions all contain literal commas. If an upstream exporter omits RFC 4180 double-quote enclosures around a single text field, every subsequent column shifts right, corrupting the entire record or aborting the database load.</p>
+        <p>Tab-separated values (TSV) eliminate this entire class of parsing failures by separating fields with the ASCII horizontal tab character (<code>\t</code> / <code>0x09</code>), which rarely appears inside prose, logs, or financial ledgers. Because TSV files often contain dozens of unquoted commas per line, however, naive auto-detecting parsers frequently misclassify a <code>.tsv</code> dump as comma-delimited and shred the column structure on row one.</p>
+        <p>DataForge SQL prevents delimiter misdetection deterministically. Inside our background Web Worker, any file carrying a <code>.tsv</code> extension bypasses heuristic sniffing and explicitly locks PapaParse to <code>delimiter: '\t'</code>. Headers are sanitized against non-alphanumeric characters, colliding names are automatically deduplicated with incremental suffixes, and internal single quotes inside text payloads are safely doubled (<code>''</code>) per ANSI SQLite syntax.</p>
+
+        <h2 class="section-title">Respecting SQLITE_MAX_VARIABLE_NUMBER and Compound Select Limits</h2>
+        <p>Unlike client-server databases governed by TCP packet limits, SQLite executes inside the host application's process space and enforces strict compile-time parser ceilings. Two limits are especially relevant during bulk <code>INSERT</code> ingestion across desktop, iOS, Android, and embedded Linux targets:</p>
+        <ul>
+            <li><strong><code>SQLITE_MAX_VARIABLE_NUMBER</code>:</strong> Historically capped at <strong>999</strong> host parameters prior to SQLite 3.32.0 (and raised to 32,766 in newer builds). While literal <code>INSERT VALUES</code> scripts avoid bound parameters, older ORMs and SQLite inspection wrappers still parse statements against conservative token budgets.</li>
+            <li><strong><code>SQLITE_MAX_COMPOUND_SELECT</code>:</strong> Multi-row <code>INSERT INTO "table" VALUES (...), (...)</code> clauses are internally rewritten by SQLite's parser as compound <code>SELECT</code> chains. Embedded builds and legacy Android/iOS runtimes frequently compile with <code>SQLITE_MAX_COMPOUND_SELECT</code> set to 500 or 1,000, throwing <code>too many terms in compound SELECT</code> when a single monolithic insert exceeds the threshold.</li>
+        </ul>
+        <p>To balance ingestion speed with broad runtime compatibility, DataForge SQL defaults the SQLite dialect to <strong>1,000 rows per <code>INSERT</code> statement</strong>. Grouping 1,000 rows per block slashes disk <code>fsync</code> overhead dramatically compared to row-by-row autocommits—where spinning disks or flash storage cap out near 60 commits per second—while staying well within modern SQLite parser bounds. If you are seeding an older mobile or IoT binary compiled with a strict 500-term compound select ceiling, you can dial the sidebar batch size down to <code>500</code> before streaming. Engineers managing enterprise SQL Server batch ceilings will recognize a similar parser boundary documented in our <a href="/sql-server-msg-10738" style="color:var(--accent);">SQL Server Msg 10738 T-SQL converter</a>.</p>
+
+        <h2 class="section-title">SQLite Type Affinity vs. Strict DDL Schema Generation</h2>
+        <p>Standard SQLite tables operate on a dynamic typing model called <strong>Type Affinity</strong> rather than rigid column enforcement (unless created with the <code>STRICT</code> table option introduced in SQLite 3.37). Every value stored on disk resolves to one of five underlying storage classes: <code>INTEGER</code>, <code>REAL</code>, <code>TEXT</code>, <code>BLOB</code>, or <code>NULL</code>, while declared column types map to five affinities (<code>INTEGER</code>, <code>TEXT</code>, <code>BLOB</code>, <code>REAL</code>, and <code>NUMERIC</code>).</p>
+        <p>Even though SQLite permits inserting any value into almost any column, declaring accurate DDL types matters enormously. Proper affinities trigger automatic numeric coercion during comparisons and indexes—ensuring <code>"100"</code> sorts after <code>"20"</code> rather than lexicographically before it—and keep your schema portable when an embedded prototype eventually graduates to PostgreSQL, MySQL, or distributed libSQL engines like Turso. DataForge SQL inspects the first 1,000 rows to emit a normalized <code>CREATE TABLE</code> statement and applies live Type Widening if heterogeneous strings appear later in the file, serializing booleans cleanly as <code>1</code>/<code>0</code> integers and blank numeric cells as unquoted <code>NULL</code> markers.</p>
+
+        <div style="overflow-x:auto;">
+            <table class="dialect-table">
+                <thead>
+                    <tr>
+                        <th>Inferred TSV / CSV Pattern</th>
+                        <th>Generated SQLite DDL</th>
+                        <th>SQLite Type Affinity</th>
+                        <th>Serialized Literal Example</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Boolean (<code>true/false/1/0/t/f</code>)</td>
+                        <td><code>BOOLEAN</code></td>
+                        <td><code>NUMERIC</code> (Stored as <code>INTEGER</code>)</td>
+                        <td><code>1</code> / <code>0</code></td>
+                    </tr>
+                    <tr>
+                        <td>32-bit Signed Integer</td>
+                        <td><code>INTEGER</code></td>
+                        <td><code>INTEGER</code></td>
+                        <td><code>51240</code></td>
+                    </tr>
+                    <tr>
+                        <td>64-bit Large Integer</td>
+                        <td><code>BIGINT</code></td>
+                        <td><code>INTEGER</code> (up to 8-byte signed)</td>
+                        <td><code>9223372036854775</code></td>
+                    </tr>
+                    <tr>
+                        <td>Decimal / Scientific</td>
+                        <td><code>NUMERIC</code></td>
+                        <td><code>NUMERIC</code> / <code>REAL</code></td>
+                        <td><code>89.995</code></td>
+                    </tr>
+                    <tr>
+                        <td>ISO 8601 Date / Time</td>
+                        <td><code>TIMESTAMP</code></td>
+                        <td><code>NUMERIC</code> (Stored as ISO <code>TEXT</code>)</td>
+                        <td><code>'2026-11-29 22:15:00'</code></td>
+                    </tr>
+                    <tr>
+                        <td>Text / Unescaped Logs</td>
+                        <td><code>TEXT</code></td>
+                        <td><code>TEXT</code></td>
+                        <td><code>'San Jose, CR – Log''s Entry'</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p>Once your <code>.sql</code> script streams to disk, you can execute it immediately via <code>sqlite3 app.db &lt; output.sql</code> or inside DB Browser for SQLite—optionally wrapping the load in <code>PRAGMA synchronous = OFF; PRAGMA journal_mode = WAL;</code> for near-instant local indexing. Working across multiple database platforms? Explore our <a href="/" style="color:var(--accent);">all-in-one CSV to SQL converter</a> to switch seamlessly between PostgreSQL, MySQL, SQL Server, and SQLite.</p>
+
+        <h2 class="section-title">Frequently Asked Questions (FAQ)</h2>
+        <details>
+            <summary>How does DataForge SQL parse tab-separated (.tsv) files without mistaking commas for column separators?</summary>
+            <p>When your uploaded file ends in <code>.tsv</code>, DataForge SQL's background Web Worker bypasses heuristic delimiter guessing and explicitly forces the tab character (<code>\t</code>) inside PapaParse. Embedded commas inside addresses, log entries, or financial strings remain completely intact inside their target columns.</p>
+        </details>
+        <details>
+            <summary>Why is the default SQLite batch size set to 1,000 rows per INSERT?</summary>
+            <p>Embedded and mobile SQLite builds often enforce conservative compile-time parser limits such as <code>SQLITE_MAX_VARIABLE_NUMBER</code> (historically 999) and <code>SQLITE_MAX_COMPOUND_SELECT</code> (often 500 on older builds). Defaulting to 1,000 rows balances ingestion speed with parser safety, and you can adjust the batch size down to 500 in one click for legacy SQLite versions.</p>
+        </details>
+        <details>
+            <summary>Does SQLite enforce data types in CREATE TABLE statements, and why generate typed DDL?</summary>
+            <p>Standard SQLite tables use dynamic Type Affinity across five storage classes (<code>TEXT</code>, <code>NUMERIC</code>, <code>INTEGER</code>, <code>REAL</code>, and <code>BLOB</code>) rather than rigid column constraints unless <code>STRICT</code> mode is enabled. Generating normalized DDL with explicit <code>INTEGER</code>, <code>BIGINT</code>, <code>NUMERIC</code>, <code>TIMESTAMP</code>, <code>BOOLEAN</code>, and <code>TEXT</code> declarations ensures predictable affinity coercion and simplifies migrating your database later to PostgreSQL, Turso, or libSQL.</p>
+        </details>
+        <details>
+            <summary>Can I import the generated SQLite script using sqlite3 CLI, DB Browser for SQLite, or Turso?</summary>
+            <p>Yes. DataForge SQL generates pure ANSI double-quoted SQLite DDL and batched <code>INSERT</code> statements with <code>1</code>/<code>0</code> boolean flags and single-quote doubling. You can pipe the downloaded <code>.sql</code> file directly into the <code>sqlite3</code> CLI (<code>.read file.sql</code>), DB Browser for SQLite, DBeaver, or Turso/libSQL shells.</p>
+        </details>
+    </article>
+
+    <!-- Semantic Footer -->
+    <footer class="site-footer">
+        <div class="footer-links">
+            <a href="#privacy" id="privacyLink">Privacy Policy</a>
+            <a href="#terms" id="termsLink">Terms of Service</a>
+            <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
+        <p>© 2026 DataForge SQL. High-performance, client-side data conversion. Zero server uploads.</p>
+    </footer>
+
+    <!-- Privacy Policy Modal -->
+    <dialog id="privacyModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Privacy Policy</h2>
+            <button type="button" class="modal-close-btn" id="closePrivacyBtn" aria-label="Close Privacy Policy dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>At <strong>DataForge SQL</strong> (accessible from https://dataforgesql.com), privacy is the foundational architecture of our service. This Privacy Policy details our operational commitments, zero-data-collection infrastructure, and standard advertising disclosures.</p>
+
+            <h3>1. Zero-Knowledge, Client-Side Data Processing</h3>
+            <p>DataForge SQL operates exclusively on client-side technology utilizing HTML5 Web Workers, modern File System Access APIs, and in-memory Web Streams. <strong>Zero bytes of your uploaded datasets (CSV, TSV, or generated SQL scripts) are ever transmitted across the network, uploaded to remote servers, or stored in databases.</strong> All computations occur solely in your device's local volatile memory and are purged immediately when the session ends or the browser tab is closed.</p>
+
+            <h3>2. Third-Party Advertising and Google AdSense Disclosures</h3>
+            <p>To support the free operation of this utility, this website may display advertisements served by third-party vendor networks, including Google AdSense. In compliance with Google AdSense program policies:</p>
+            <ul>
+                <li>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites across the Internet.</li>
+                <li>Google's use of advertising cookies enables it and its partners to serve targeted ads to users based on their navigation history across our site and/or other sites on the web.</li>
+                <li>Users may opt out of personalized advertising by visiting <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Google Ads Settings</a>.</li>
+                <li>Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">www.aboutads.info</a>.</li>
+            </ul>
+
+            <h3>3. Web Telemetry and Cookieless Analytics</h3>
+            <p>We utilize Cloudflare Web Analytics to monitor aggregate operational performance, Core Web Vitals, and geographic server routing. This analytics solution does not set tracking cookies, does not collect personal identifiers (PII), and does not profile individual users.</p>
+
+            <h3>4. General Data Protection Regulation (GDPR) &amp; CCPA Compliance</h3>
+            <p>Because DataForge SQL neither collects, stores, nor processes personal data on remote infrastructure, our service inherently aligns with the principles of data minimization and privacy-by-design under the GDPR (Regulation EU 2016/679) and the California Consumer Privacy Act (CCPA). Users retain absolute, uncompromised sovereignty over their source data at all times.</p>
+
+            <h3>5. Contact Information</h3>
+            <p>If you have questions or concerns regarding this Privacy Policy or our architectural security boundaries, you may contact our open development team via our public <a href="https://github.com/MinorSibaja/dataforge-sql" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">GitHub repository</a>.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmPrivacyBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Terms of Service Modal -->
+    <dialog id="termsModal" class="legal-modal">
+        <div class="modal-header">
+            <h2>Terms of Service</h2>
+            <button type="button" class="modal-close-btn" id="closeTermsBtn" aria-label="Close Terms of Service dialog">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Effective Date:</strong> October 2026</p>
+            <p>By accessing or utilizing <strong>DataForge SQL</strong> (https://dataforgesql.com), you acknowledge and agree to comply with the following binding Terms of Service.</p>
+
+            <h3>1. Permitted Use and License</h3>
+            <p>DataForge SQL provides a browser-based, client-side utility designed to assist software engineers, database administrators, and technical users in formatting flat tabular files into relational SQL syntax. You are granted a free, non-exclusive license to utilize the service for personal, academic, and commercial data conversion purposes.</p>
+
+            <h3>2. "AS IS" Provision and Disclaimer of Warranties</h3>
+            <p>DataForge SQL IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR ACCURACY. While our compilation engine incorporates strict syntax heuristics for PostgreSQL, MySQL, Microsoft SQL Server, and SQLite, you acknowledge that automated type inference and batch generation are heuristic. <strong>You are solely responsible for verifying, validating, and testing any generated SQL script prior to executing it within any staging or production database environment.</strong></p>
+
+            <h3>3. Limitation of Liability</h3>
+            <p>UNDER NO CIRCUMSTANCES SHALL DATAFORGE SQL, ITS DEVELOPERS, CONTRIBUTORS, OR AFFILIATES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR EXEMPLARY DAMAGES, INCLUDING BUT NOT LIMITED TO DAMAGES FOR LOSS OF PROFITS, DATA CORRUPTION, SYSTEM DOWNTIME, UNRECOVERABLE DATABASE ROLLBACKS, OR BUSINESS INTERRUPTION ARISING FROM THE USE OR INABILITY TO USE THIS TOOL OR THE CODE IT PRODUCES.</p>
+
+            <h3>4. Third-Party Integrations and Referrals</h3>
+            <p>Our platform contextually displays non-intrusive links to external database platforms, hosting solutions, and cloud infrastructure providers (including DigitalOcean, Supabase, Neon, and PlanetScale). These external services are operated independently. We bear no responsibility for the policies, billing structures, availability, or operational outcomes of any third-party service provider.</p>
+
+            <h3>5. Changes to Terms</h3>
+            <p>We reserve the right to revise these Terms of Service periodically. Ongoing use of the application following the deployment of revisions constitutes formal acceptance of the amended terms.</p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirmTermsBtn" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Close</button>
+        </div>
+    </dialog>
+
+    <!-- Main Application Script -->
+    <script src="/assets/app.js" defer></script>
+</body>
+</html>
